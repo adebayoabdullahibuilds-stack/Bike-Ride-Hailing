@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipRole {
+  RESIDENT
+  RIDER
+  ADMIN
+}
+
+enum RiderVerificationStatus {
+  PENDING
+  VERIFIED
+  SUSPENDED
+}
+
+enum RideDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum RideStatus {
+  REQUESTED
+  OFFERED
+  ACCEPTED
+  ARRIVED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED_BY_RESIDENT
+  CANCELLED_BY_RIDER
+  EXPIRED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+}
+
+model Estate {
+  id          String             @id @default(cuid())
+  name        String
+  slug        String             @unique
+  memberships EstateMembership[]
+  gates       Gate[]
+  streets     Street[]
+  zones       Zone[]
+  fares       Fare[]
+  riders      RiderProfile[]
+  rides       Ride[]
+  queueEntries GateQueueEntry[]
+  events      DomainEvent[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model User {
+  id            String             @id @default(cuid())
+  phone         String             @unique
+  displayName   String?
+  memberships   EstateMembership[]
+  riderProfiles RiderProfile[]
+  rides         Ride[]             @relation("ResidentRides")
+  events        DomainEvent[]
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+}
+
+model EstateMembership {
+  id        String         @id @default(cuid())
+  estateId  String
+  userId    String
+  role      MembershipRole
+  estate    Estate         @relation(fields: [estateId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@unique([estateId, userId])
+  @@index([estateId, role])
+}
+
+model OtpChallenge {
+  id          String   @id @default(cuid())
+  phone       String   @unique
+  codeHash    String
+  expiresAt   DateTime
+  attempts    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+model Gate {
+  id           String           @id @default(cuid())
+  estateId     String
+  name         String
+  isActive     Boolean          @default(true)
+  estate       Estate           @relation(fields: [estateId], references: [id], onDelete: Cascade)
+  fares        Fare[]
+  queueEntries GateQueueEntry[]
+  rides        Ride[]
+  createdAt    DateTime         @default(now())
+
+  @@unique([estateId, name])
+  @@index([estateId])
+}
+
+model Zone {
+  id        String   @id @default(cuid())
+  estateId  String
+  name      String
+  estate    Estate   @relation(fields: [estateId], references: [id], onDelete: Cascade)
+  streets   Street[]
+  fares     Fare[]
+  rides     Ride[]
+  createdAt DateTime @default(now())
+
+  @@unique([estateId, name])
+  @@index([estateId])
+}
+
+model Street {
+  id        String   @id @default(cuid())
+  estateId  String
+  zoneId    String
+  name      String
+  estate    Estate   @relation(fields: [estateId], references: [id], onDelete: Cascade)
+  zone      Zone     @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  rides     Ride[]
+  createdAt DateTime @default(now())
+
+  @@unique([estateId, name])
+  @@index([estateId, zoneId])
+}
+
+model Fare {
+  id            String   @id @default(cuid())
+  estateId      String
+  gateId        String
+  zoneId        String
+  amountMinor   Int
+  currency      String   @default("NGN")
+  isActive      Boolean  @default(true)
+  estate        Estate   @relation(fields: [estateId], references: [id], onDelete: Cascade)
+  gate          Gate     @relation(fields: [gateId], references: [id], onDelete: Cascade)
+  zone          Zone     @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([estateId, gateId, zoneId])
+  @@index([estateId, isActive])
+}
+
+model RiderProfile {
+  id                   String                  @id @default(cuid())
+  estateId             String
+  userId               String
+  plateNumber          String
+  photoUrl             String?
+  verificationStatus   RiderVerificationStatus @default(PENDING)
+  isOnDuty             Boolean                 @default(false)
+  estate               Estate                  @relation(fields: [estateId], references: [id], onDelete: Cascade)
+  user                 User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  queueEntries         GateQueueEntry[]
+  rides                Ride[]
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+
+  @@unique([estateId, userId])
+  @@unique([estateId, plateNumber])
+  @@index([estateId, verificationStatus, isOnDuty])
+}
+
+model GateQueueEntry {
+  id             String       @id @default(cuid())
+  estateId       String
+  gateId         String
+  riderProfileId String
+  position       Int
+  estate         Estate       @relation(fields: [estateId], references: [id], onDelete: Cascade)
+  gate           Gate         @relation(fields: [gateId], references: [id], onDelete: Cascade)
+  riderProfile   RiderProfile @relation(fields: [riderProfileId], references: [id], onDelete: Cascade)
+  checkedInAt    DateTime     @default(now())
+
+  @@unique([estateId, gateId, position])
+  @@unique([estateId, riderProfileId])
+  @@index([estateId, gateId, position])
+}
+
+model Ride {
+  id                  String        @id @default(cuid())
+  estateId            String
+  residentUserId      String
+  riderProfileId      String?
+  gateId              String?
+  zoneId              String
+  streetId            String?
+  direction           RideDirection
+  status              RideStatus    @default(REQUESTED)
+  quotedFareMinor     Int
+  paymentMethod       PaymentMethod?
+  estate              Estate        @relation(fields: [estateId], references: [id], onDelete: Cascade)
+  resident            User          @relation("ResidentRides", fields: [residentUserId], references: [id], onDelete: Restrict)
+  riderProfile        RiderProfile? @relation(fields: [riderProfileId], references: [id], onDelete: SetNull)
+  gate                Gate?         @relation(fields: [gateId], references: [id], onDelete: SetNull)
+  zone                Zone          @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  street              Street?       @relation(fields: [streetId], references: [id], onDelete: SetNull)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([estateId, status, createdAt])
+  @@index([estateId, residentUserId])
+  @@index([estateId, riderProfileId])
+}
+
+model DomainEvent {
+  id           String   @id @default(cuid())
+  estateId     String
+  actorUserId  String?
+  aggregateType String
+  aggregateId  String
+  eventType    String
+  payloadJson  String   @default("{}")
+  estate       Estate   @relation(fields: [estateId], references: [id], onDelete: Restrict)
+  actor        User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([estateId, aggregateType, aggregateId, createdAt])
+  @@index([estateId, eventType, createdAt])
+}

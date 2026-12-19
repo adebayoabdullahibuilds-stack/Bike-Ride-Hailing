@@ -12,6 +12,8 @@ import {
   createSessionToken,
   readSessionToken,
 } from "../src/lib/auth/session";
+import { MembershipRole } from "@prisma/client";
+import { isEstateRoleAllowed } from "../src/lib/auth/permissions";
 
 const originalOtpHashSecret = process.env.OTP_HASH_SECRET;
 const originalSessionSecret = process.env.SESSION_SECRET;
@@ -70,5 +72,13 @@ describe("signed sessions", () => {
     expect(readSessionToken(token, now)?.sub).toBe("user-123");
     expect(readSessionToken(`${token}x`, now)).toBeNull();
     expect(readSessionToken(token, now + 7 * 24 * 60 * 60 * 1000)).toBeNull();
+  });
+});
+
+describe("estate role permissions", () => {
+  it("allows only roles explicitly granted for the estate action", () => {
+    expect(isEstateRoleAllowed(MembershipRole.ADMIN, [MembershipRole.ADMIN])).toBe(true);
+    expect(isEstateRoleAllowed(MembershipRole.RESIDENT, [MembershipRole.ADMIN])).toBe(false);
+    expect(isEstateRoleAllowed(null, [MembershipRole.ADMIN])).toBe(false);
   });
 });

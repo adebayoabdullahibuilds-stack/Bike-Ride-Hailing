@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { MembershipRole } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { isEstateRoleAllowed } from "@/lib/auth/permissions";
 
 const SESSION_COOKIE = "estate_session";
 const SESSION_LIFETIME_SECONDS = 60 * 60 * 24 * 7;
@@ -100,7 +101,7 @@ export async function requireEstateRole(
   const membership = await prisma.estateMembership.findUnique({
     where: { estateId_userId: { estateId, userId: user.id } },
   });
-  if (!membership || !allowedRoles.includes(membership.role)) {
+  if (!isEstateRoleAllowed(membership?.role ?? null, allowedRoles)) {
     throw new Error("You do not have permission to perform this action.");
   }
   return { user, membership };

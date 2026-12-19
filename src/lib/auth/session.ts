@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { MembershipRole } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -79,6 +80,11 @@ export async function setSessionCookie(userId: string): Promise<void> {
   });
 }
 
+export async function clearSessionCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(SESSION_COOKIE);
+}
+
 export async function getCurrentUser() {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
@@ -87,6 +93,29 @@ export async function getCurrentUser() {
     return null;
   }
   return prisma.user.findUnique({ where: { id: payload.sub } });
+}
+
+export async function requireEstatePageRole(
+  estateSlug: string,
+  allowedRole: MembershipRole,
+) {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/");
+  }
+
+  const membership = await prisma.estateMembership.findFirst({
+    where: {
+      userId: user.id,
+      role: allowedRole,
+      estate: { slug: estateSlug },
+    },
+    include: { estate: true },
+  });
+  if (!membership) {
+    notFound();
+  }
+  return { user, membership };
 }
 
 export async function requireEstateRole(

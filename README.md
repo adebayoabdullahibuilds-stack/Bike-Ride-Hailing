@@ -1,10 +1,9 @@
-# Estate Bike Dispatch
+# Estate Ride
 
-A lightweight dispatch foundation for residents and registered motorcycle riders in one or more gated estates.
-
-## Phase 1
-
-This phase adds the Next.js + TypeScript app shell, Prisma/SQLite data model, estate memberships and authorization helpers, and phone OTP request/verification scaffolding. OTP codes are printed to the development server console. No real SMS provider, estate administration, rider queue behavior, dispatch, or trip operations are included yet.
+A mobile-first foundation for a gated-estate bike ride service. The current phase
+includes the database, development seed accounts, phone OTP authentication, and
+role-specific empty home screens. Ride requests, dispatch, rider administration,
+and duty controls are not implemented yet.
 
 ## Requirements
 
@@ -13,16 +12,59 @@ This phase adds the Next.js + TypeScript app shell, Prisma/SQLite data model, es
 
 ## Run locally
 
-1. Copy `.env.example` to `.env` and set `OTP_HASH_SECRET` and `SESSION_SECRET` to distinct random values of at least 32 characters.
-2. Install packages: `npm install`
-3. Generate the Prisma client and create the local database: `npm run db:migrate`
-4. Start the app: `npm run dev`
-5. Run checks: `npm test`, `npm run lint`, and `npm run build`
+1. Copy `.env.example` to `.env`.
+2. Replace `OTP_HASH_SECRET` and `SESSION_SECRET` with different random secrets,
+   each at least 32 characters long.
+3. Install dependencies:
 
-The local database is stored at `prisma/dev.db`. Request an OTP with `POST /api/auth/otp/request` using JSON such as `{"phone":"+2348012345678"}`; read the code in the server console and submit it to `POST /api/auth/otp/verify` with `{"phone":"+2348012345678","code":"123456"}`.
+   ```sh
+   npm install
+   ```
 
-## Project notes
+4. Generate the Prisma client and apply migrations:
 
-- `prisma/schema.prisma` contains estate-scoped domain tables. User phone identities are global; estate access is controlled through `EstateMembership`.
-- Server authorization helpers are in `src/lib/auth/session.ts`. Add server-side membership checks to every protected action in later phases.
-- Provider and domain decisions are recorded in [docs/DECISIONS.md](./docs/DECISIONS.md).
+   ```sh
+   npm run db:generate
+   npm run db:migrate
+   ```
+
+5. Add the sample estate and development accounts:
+
+   ```sh
+   npm run db:seed
+   ```
+
+6. Start the app:
+
+   ```sh
+   npm run dev
+   ```
+
+Open `http://localhost:3000`. Enter one of the seeded phone numbers below and
+request a code. In development, the six-digit OTP is printed in the server
+console. Enter it to reach that account's role home.
+
+| Role | Development phone |
+| --- | --- |
+| Admin | `+2348000000001` |
+| Marshal | `+2348000000002` |
+| Rider 1 | `+2348000000003` |
+| Rider 2 | `+2348000000004` |
+| Rider 3 | `+2348000000005` |
+| Resident 1 | `+2348000000006` |
+| Resident 2 | `+2348000000007` |
+| Resident 3 | `+2348000000008` |
+
+These are development-only accounts. OTP delivery outside development is
+intentionally disabled until a provider is configured.
+
+## Checks
+
+```sh
+npm test
+npm run lint
+npm run build
+```
+
+The database is SQLite at `prisma/dev.db`. `GET /api/health` checks that the
+application can reach its database and returns HTTP 503 if it cannot.

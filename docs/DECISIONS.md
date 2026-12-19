@@ -8,5 +8,7 @@
 - **Phone OTP uses a provider interface:** development prints codes through a console provider. Production intentionally fails until a real OTP provider is configured; no vendor integration is assumed.
 - **OTP records store keyed hashes, not plaintext codes:** codes expire after five minutes and verification is limited to five attempts. Request throttling and an external delivery provider remain deployment concerns.
 - **Sessions are signed, HTTP-only cookies:** authorization reads the user's estate membership and role from the database instead of trusting a role claim supplied by the browser.
-- **Fares use minor currency units:** this avoids floating-point amounts; the starter fare key is a gate/zone pair and the currency defaults to NGN but remains data.
-- **The domain event model is append-oriented:** domain operations in later phases should create event rows and must not update/delete historical events.
+- **Fares use minor currency units:** this avoids floating-point amounts; each origin/destination zone pair has a fixed fare row in NGN.
+- **Ride status history is append-only:** ride status operations in a later phase must write `RideEvent` rows; SQLite triggers reject event updates and deletes.
+- **Role homes are estate-scoped:** a user must have the matching estate membership to view that role's home route.
+- **Development accounts are seeded explicitly:** OTP verification only authenticates users provisioned with an estate membership; it does not create accounts from arbitrary phone numbers.

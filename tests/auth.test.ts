@@ -13,7 +13,10 @@ import {
   readSessionToken,
 } from "../src/lib/auth/session";
 import { MembershipRole } from "@prisma/client";
-import { isEstateRoleAllowed } from "../src/lib/auth/permissions";
+import {
+  getRoleHomePath,
+  isEstateRoleAllowed,
+} from "../src/lib/auth/permissions";
 
 const originalOtpHashSecret = process.env.OTP_HASH_SECRET;
 const originalSessionSecret = process.env.SESSION_SECRET;
@@ -80,5 +83,17 @@ describe("estate role permissions", () => {
     expect(isEstateRoleAllowed(MembershipRole.ADMIN, [MembershipRole.ADMIN])).toBe(true);
     expect(isEstateRoleAllowed(MembershipRole.RESIDENT, [MembershipRole.ADMIN])).toBe(false);
     expect(isEstateRoleAllowed(null, [MembershipRole.ADMIN])).toBe(false);
+    expect(isEstateRoleAllowed(MembershipRole.MARSHAL, [MembershipRole.MARSHAL])).toBe(true);
+  });
+
+  it("builds a separate estate-scoped home route for each role", () => {
+    expect(getRoleHomePath("sample-estate", MembershipRole.RESIDENT))
+      .toBe("/sample-estate/resident");
+    expect(getRoleHomePath("sample-estate", MembershipRole.RIDER))
+      .toBe("/sample-estate/rider");
+    expect(getRoleHomePath("sample-estate", MembershipRole.MARSHAL))
+      .toBe("/sample-estate/marshal");
+    expect(getRoleHomePath("sample-estate", MembershipRole.ADMIN))
+      .toBe("/sample-estate/admin");
   });
 });

@@ -6,3 +6,7 @@ export function isEstateRoleAllowed(
 ): boolean {
   return actualRole !== null && allowedRoles.includes(actualRole);
 }
+
+export function getRoleHomePath(estateSlug: string, role: MembershipRole): string {
+  return `/${encodeURIComponent(estateSlug)}/${role.toLowerCase()}`;
+}

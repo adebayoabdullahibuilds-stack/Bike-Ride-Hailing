@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Estate Bike Dispatch",
-  description: "A lightweight dispatch system for registered estate riders.",
+  title: "Estate Ride",
+  description: "Estate-specific rides for registered residents.",
 };
 
 export const viewport: Viewport = {

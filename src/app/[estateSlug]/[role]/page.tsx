@@ -1,14 +1,10 @@
 import { MembershipRole } from "@prisma/client";
 import { notFound } from "next/navigation";
 import { requireEstatePageRole } from "@/lib/auth/session";
+import { getResidentDashboardData } from "@/lib/resident/dashboard-data";
+import { getRoleForSegment } from "@/lib/auth/permissions";
+import ResidentDashboard from "./resident-dashboard";
 import LogoutButton from "../../logout-button";
-
-const roleBySegment: Record<string, MembershipRole> = {
-  resident: MembershipRole.RESIDENT,
-  rider: MembershipRole.RIDER,
-  marshal: MembershipRole.MARSHAL,
-  admin: MembershipRole.ADMIN,
-};
 
 const roleLabels: Record<MembershipRole, string> = {
   [MembershipRole.RESIDENT]: "Resident",
@@ -23,12 +19,22 @@ export default async function RoleHome({
   params: Promise<{ estateSlug: string; role: string }>;
 }) {
   const { estateSlug, role: roleSegment } = await params;
-  const role = roleBySegment[roleSegment];
+  const role = getRoleForSegment(roleSegment);
   if (!role) {
     notFound();
   }
 
   const { user, membership } = await requireEstatePageRole(estateSlug, role);
+  if (role === MembershipRole.RESIDENT) {
+    const data = await getResidentDashboardData({
+      userId: user.id,
+      estateId: membership.estateId,
+      estateName: membership.estate.name,
+      displayName: user.displayName,
+    });
+    return <ResidentDashboard data={data} />;
+  }
+
   return (
     <main className="shell">
       <section className="welcome" aria-labelledby="welcome-title">

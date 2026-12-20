@@ -25,6 +25,11 @@ enum RiderAvailability {
   BUSY
 }
 
+enum RiderCoverageMode {
+  ASSIGNED_ZONE
+  ENTIRE_ESTATE
+}
+
 enum ZoneType {
   STREET
   GATE
@@ -132,6 +137,7 @@ model RiderProfile {
   plateNumber      String
   status           RiderStatus       @default(PENDING)
   onDuty           Boolean           @default(false)
+  coverageMode     RiderCoverageMode @default(ASSIGNED_ZONE)
   currentZoneId    String?
   availability     RiderAvailability @default(FREE)
   strikes          Int               @default(0)
